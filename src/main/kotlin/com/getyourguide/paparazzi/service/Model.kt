@@ -47,9 +47,8 @@ internal fun VirtualFile.toFileInfo(project: Project, isFailure: Boolean): FileI
 internal class CaretModelListener(private val project: Project) : CaretListener {
     override fun caretPositionChanged(event: CaretEvent) {
         val file = FileDocumentManager.getInstance().getFile(event.editor.document)
-        val offset = event.caret?.offset
-        if (file != null && offset != null) {
-            load(file, offset)
+        if (file != null) {
+            load(file, event.caret.offset)
         }
     }
 

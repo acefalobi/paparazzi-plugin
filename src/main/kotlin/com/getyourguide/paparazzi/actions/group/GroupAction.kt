@@ -9,10 +9,10 @@ import com.intellij.openapi.actionSystem.LangDataKeys
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.roots.ModuleRootManager
 import com.intellij.openapi.roots.ProjectRootManager
+import com.intellij.psi.JavaDirectoryService
 import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiRecursiveElementVisitor
-import org.jetbrains.kotlin.idea.core.getPackage
 import org.jetbrains.uast.UClass
 import org.jetbrains.uast.UFile
 import org.jetbrains.uast.toUElement
@@ -53,7 +53,7 @@ abstract class GroupAction(name: String, icon: Icon) : AnAction(name, null, icon
     }
 
     private fun PsiDirectory.isPackage(): Boolean {
-        return getPackage()?.qualifiedName?.isNotEmpty() == true
+        return JavaDirectoryService.getInstance().getPackage(this)?.qualifiedName?.isNotEmpty() == true
     }
 
     private fun isTestModule(directory: PsiDirectory): Boolean {

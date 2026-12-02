@@ -6,8 +6,8 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.editor.CaretModel
 import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.TextEditor
+import com.intellij.openapi.module.ModuleUtilCore
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.project.modules
 import com.intellij.openapi.project.rootManager
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
@@ -17,10 +17,8 @@ import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiClassOwner
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
+import com.intellij.psi.util.parents
 import com.intellij.util.concurrency.AppExecutorUtil
-import org.jetbrains.kotlin.idea.util.projectStructure.getModule
-import org.jetbrains.kotlin.idea.util.projectStructure.getModuleDir
-import org.jetbrains.kotlin.psi.psiUtil.parents
 import org.jetbrains.uast.UClass
 import org.jetbrains.uast.UFile
 import org.jetbrains.uast.UMethod
@@ -44,7 +42,7 @@ internal fun Project.isToolWindowOpened(): Boolean {
 }
 
 internal fun PsiElement.containingMethod(): UMethod? {
-    return this.parents.toList().map { it.toUElement() }.find { it is UMethod } as? UMethod
+    return this.parents(withSelf = false).toList().map { it.toUElement() }.find { it is UMethod } as? UMethod
 }
 
 internal val FileEditor.caretModel: CaretModel?
@@ -97,7 +95,7 @@ internal fun UClass.hasImport(packageName: String): Boolean {
 }
 
 internal fun PsiElement.containingUClass(): UClass? {
-    return (parents.toList().map { it.toUElement() }.find { it is UClass } as? UClass)
+    return (parents(withSelf = false).toList().map { it.toUElement() }.find { it is UClass } as? UClass)
 }
 
 private fun PsiClassOwner.toSnapshots(snapshots: List<VirtualFile>, isFailure: Boolean): List<Snapshot> {
@@ -133,7 +131,7 @@ private fun Project.recordedSnapshots(file: VirtualFile): List<VirtualFile> {
     return if (modulePath != null) {
         LocalFileSystem.getInstance().findFileByPath(modulePath)?.findChild("src")?.findChild("test")
     } else {
-        file.getModule(this)?.rootManager?.contentRoots?.find { it.name == "test" }
+        ModuleUtilCore.findModuleForFile(file, this)?.rootManager?.contentRoots?.find { it.name == "test" }
     }?.findChild("snapshots")?.findChild("images")?.children?.toList() ?: emptyList()
 }
 

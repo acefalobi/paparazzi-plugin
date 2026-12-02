@@ -3,8 +3,9 @@
 junit = "4.13.2"
 
 # plugins
-intelliJPlatform = "2.3.0"
-kotlin = "2.1.10"
+intelliJPlatform = "2.20.1"
+# Keep in sync with the Kotlin stdlib bundled in the target platform -> https://jb.gg/intellij-platform-kotlin-stdlib
+kotlin = "2.4.21"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }

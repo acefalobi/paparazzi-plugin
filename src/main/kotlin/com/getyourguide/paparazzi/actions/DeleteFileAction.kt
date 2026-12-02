@@ -10,8 +10,8 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiClass
+import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMethod
-import org.jetbrains.kotlin.idea.core.util.toPsiFile
 
 /**
  * Action to delete the snapshot file
@@ -44,7 +44,8 @@ class DeleteFileAction(
 }
 
 internal fun deleteSnapshots(project: Project, files: List<VirtualFile>) {
-    val psiFiles = files.mapNotNull { it.toPsiFile(project) }
+    val psiManager = PsiManager.getInstance(project)
+    val psiFiles = files.mapNotNull { psiManager.findFile(it) }
     DeleteHandler.deletePsiElement(psiFiles.toTypedArray(), project, true)
     project.service.loadFromSelectedEditor(true)
 }

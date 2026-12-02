@@ -9,7 +9,7 @@ import com.getyourguide.paparazzi.service.service
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.project.Project
-import org.jetbrains.kotlin.idea.core.getPackage
+import com.intellij.psi.JavaDirectoryService
 
 private const val ACTION_NAME = "Record Snapshots"
 
@@ -29,7 +29,7 @@ class GroupRecordAction : GroupAction(ACTION_NAME, AllIcons.Debugger.Db_set_brea
         val psiDirectory = getPaparazziDirectory(e)
         if (psiDirectory != null) {
             val modulePath = project.modulePath(psiDirectory.virtualFile) ?: return
-            val psiPackage = psiDirectory.getPackage() ?: return
+            val psiPackage = JavaDirectoryService.getInstance().getPackage(psiDirectory) ?: return
             val testName = psiPackage.qualifiedName + ".*"
             runRecordTask(project, testName, modulePath)
             return
