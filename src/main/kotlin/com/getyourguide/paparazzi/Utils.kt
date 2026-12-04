@@ -17,6 +17,11 @@ import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiClassOwner
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
+import com.intellij.psi.PsiType
+import com.intellij.psi.util.CachedValueProvider
+import com.intellij.psi.util.CachedValuesManager
+import com.intellij.psi.util.InheritanceUtil
+import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.parents
 import com.intellij.util.concurrency.AppExecutorUtil
 import org.jetbrains.uast.UClass
@@ -27,7 +32,7 @@ import org.jetbrains.uast.toUElement
 import java.io.File
 import java.util.concurrent.Callable
 
-private const val PAPARAZZI_IMPORT = "app.cash.paparazzi.Paparazzi"
+private const val PAPARAZZI_CLASS = "app.cash.paparazzi.Paparazzi"
 
 internal fun VirtualFile.toSnapshots(project: Project, isFailure: Boolean): List<Snapshot> {
     val psiFile = PsiManager.getInstance(project).findFile(this) as? PsiClassOwner
@@ -76,18 +81,25 @@ internal inline fun <reified T> nonBlocking(crossinline asyncAction: () -> T, cr
     }.submit(AppExecutorUtil.getAppExecutorService())
 }
 
-internal fun UClass.isPaparazziClass(): Boolean {
-    if (hasImport(PAPARAZZI_IMPORT)) {
-        return true
-    } else {
-        javaPsi.supers.forEach { psiClass ->
-            if ((psiClass.toUElement() as? UClass)?.hasImport(PAPARAZZI_IMPORT) == true) {
-                return true
-            }
-        }
-    }
-    return false
+/**
+ * A class is a Paparazzi test class if it (or a superclass) imports Paparazzi, or if it declares or inherits a
+ * field of type Paparazzi, e.g. a rule created by a shared factory: `@get:Rule val paparazzi = MyPaparazzi.create()`.
+ */
+internal fun UClass.isPaparazziClass(): Boolean = javaPsi.isPaparazziClass()
+
+private fun PsiClass.isPaparazziClass(): Boolean = CachedValuesManager.getCachedValue(this) {
+    CachedValueProvider.Result.create(computeIsPaparazziClass(), PsiModificationTracker.getInstance(project))
 }
+
+private fun PsiClass.computeIsPaparazziClass(): Boolean {
+    if (hasPaparazziImport() || supers.any { it.hasPaparazziImport() }) return true
+    return allFields.any { it.type.isPaparazzi() }
+}
+
+private fun PsiClass.hasPaparazziImport(): Boolean = (toUElement() as? UClass)?.hasImport(PAPARAZZI_CLASS) == true
+
+private fun PsiType.isPaparazzi(): Boolean =
+    canonicalText == PAPARAZZI_CLASS || InheritanceUtil.isInheritor(this, PAPARAZZI_CLASS)
 
 internal fun UClass.hasImport(packageName: String): Boolean {
     val uFile = getContainingUFile()
